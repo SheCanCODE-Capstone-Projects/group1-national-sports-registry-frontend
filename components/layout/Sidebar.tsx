@@ -10,6 +10,8 @@ import {
   CircleHelp,
   ClipboardList,
   LayoutDashboard,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   ShieldCheck,
   Trophy,
@@ -62,69 +64,142 @@ const navigation = [
 type SidebarProps = {
   mobileOpen: boolean;
   onClose: () => void;
+  desktopExpanded: boolean;
+  desktopPinned: boolean;
+  onDesktopToggle: () => void;
+  onDesktopExpand: () => void;
+  onDesktopCollapse: () => void;
 };
 
 export default function Sidebar({
   mobileOpen,
   onClose,
+  desktopExpanded,
+  desktopPinned,
+  onDesktopToggle,
+  onDesktopExpand,
+  onDesktopCollapse,
 }: SidebarProps) {
   const pathname = usePathname();
 
+  const sidebarWidth = desktopExpanded ? "w-[270px]" : "w-[76px]";
+
   return (
     <>
+      {/* Mobile overlay */}
       {mobileOpen && (
         <button
           aria-label="Close navigation"
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-slate-950/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[2px] lg:hidden"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[270px] flex-col bg-[var(--navy-950)] text-white transition-transform duration-300 lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        onMouseEnter={() => {
+          if (!desktopPinned) onDesktopExpand();
+        }}
+        onMouseLeave={() => {
+          if (!desktopPinned) onDesktopCollapse();
+        }}
+        className={`
+          fixed inset-y-0 left-0 z-50
+          flex flex-col overflow-hidden
+          bg-[var(--navy-950)] text-white
+          shadow-xl shadow-slate-950/10
+          transition-[width,transform] duration-300 ease-in-out
+          ${sidebarWidth}
+          ${mobileOpen ? "translate-x-0" : "-translate-x-full"}
+          lg:translate-x-0
+        `}
       >
-        <div className="flex h-[82px] items-center gap-3 border-b border-white/10 px-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-            <Activity size={23} className="text-[#f3c64e]" />
+        {/* Brand and sidebar toggle */}
+        <div className="flex h-[82px] shrink-0 items-center border-b border-white/10 px-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10">
+              <Activity size={23} className="text-[#f3c64e]" />
+            </div>
+
+            {desktopExpanded && (
+              <div className="min-w-0">
+                <p className="whitespace-nowrap text-sm font-bold tracking-wide">
+                  SPORTS REGISTRY
+                </p>
+                <p className="mt-0.5 whitespace-nowrap text-[10px] tracking-[0.18em] text-slate-400">
+                  RWANDA · MINISTRY
+                </p>
+              </div>
+            )}
           </div>
 
-          <div>
-            <p className="text-sm font-bold tracking-wide">SPORTS REGISTRY</p>
-            <p className="mt-0.5 text-[10px] tracking-[0.18em] text-slate-400">
-              RWANDA · MINISTRY
-            </p>
-          </div>
+          {/* <button
+            type="button"
+            onClick={onDesktopToggle}
+            aria-label={
+              desktopPinned
+                ? "Unpin expanded sidebar"
+                : "Pin expanded sidebar"
+            }
+            title={desktopPinned ? "Unpin sidebar" : "Keep sidebar open"}
+            className={`
+              hidden h-9 w-9 shrink-0 items-center justify-center
+              rounded-lg text-slate-400 transition
+              hover:bg-white/10 hover:text-white
+              lg:flex
+              ${desktopExpanded ? "" : "absolute right-3"}
+            `}
+          >
+            {desktopPinned ? (
+              <PanelLeftClose size={18} />
+            ) : (
+              <PanelLeftOpen size={18} />
+            )}
+          </button> */}
         </div>
 
-        <div className="border-b border-white/10 px-5 py-5">
-          <div className="flex items-center gap-3 rounded-xl bg-white/[0.06] p-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f3c64e] text-sm font-bold text-[#172640]">
+        {/* Ministry portal */}
+        <div className="shrink-0 border-b border-white/10 p-3">
+          <div
+            title={!desktopExpanded ? "Ministry Portal" : undefined}
+            className={`flex items-center gap-3 rounded-xl bg-white/[0.06] p-2.5 ${
+              desktopExpanded ? "" : "justify-center"
+            }`}
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#f3c64e] text-sm font-bold text-[#172640]">
               M
             </div>
 
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold">Ministry Portal</p>
-              <p className="mt-1 text-[10px] text-slate-400">
-                Administration
-              </p>
-            </div>
+            {desktopExpanded && (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold">
+                    Ministry Portal
+                  </p>
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    Administration
+                  </p>
+                </div>
 
-            <ChevronDown size={15} className="text-slate-400" />
+                <ChevronDown size={15} className="text-slate-400" />
+              </>
+            )}
           </div>
         </div>
 
-        <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-6">
+        {/* Main navigation */}
+      <nav className="flex-1 space-y-7 overflow-y-auto overflow-x-hidden px-3 py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {navigation.map((group) => (
             <div key={group.label}>
-              <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-500">
-                {group.label}
-              </p>
+              {desktopExpanded && (
+                <p className="mb-3 whitespace-nowrap px-3 text-[10px] font-semibold tracking-[0.16em] text-slate-500">
+                  {group.label}
+                </p>
+              )}
 
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
+
                   const active =
                     item.href === "/"
                       ? pathname === "/"
@@ -136,14 +211,34 @@ export default function Sidebar({
                       key={item.href}
                       href={item.href}
                       onClick={onClose}
-                      className={`flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] transition-colors ${
-                        active
-                          ? "bg-[#3474c8] font-semibold text-white shadow-lg shadow-blue-950/20"
-                          : "text-slate-300 hover:bg-white/[0.07] hover:text-white"
-                      }`}
+                      title={!desktopExpanded ? item.name : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={`
+                        flex h-11 items-center gap-3 rounded-lg
+                        transition-all duration-200
+                        ${
+                          desktopExpanded
+                            ? "px-3"
+                            : "justify-center px-0"
+                        }
+                        ${
+                          active
+                            ? "bg-[#3474c8] font-semibold text-white shadow-lg shadow-blue-950/20"
+                            : "text-slate-300 hover:bg-white/[0.08] hover:text-white"
+                        }
+                      `}
                     >
-                      <Icon size={18} strokeWidth={1.8} />
-                      <span>{item.name}</span>
+                      <Icon
+                        size={19}
+                        strokeWidth={1.8}
+                        className="shrink-0"
+                      />
+
+                      {desktopExpanded && (
+                        <span className="whitespace-nowrap text-[13px]">
+                          {item.name}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
@@ -152,29 +247,48 @@ export default function Sidebar({
           ))}
         </nav>
 
-        <div className="space-y-1 border-t border-white/10 px-4 py-5">
+        {/* Bottom navigation */}
+        <div className="shrink-0 space-y-1 border-t border-white/10 px-3 py-5">
           <Link
             href="/ministry/settings"
             onClick={onClose}
-            className="flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+            title={!desktopExpanded ? "Settings" : undefined}
+            className={`flex h-11 items-center gap-3 rounded-lg text-slate-300 transition hover:bg-white/[0.08] hover:text-white ${
+              desktopExpanded ? "px-3" : "justify-center"
+            }`}
           >
-            <Settings size={18} />
-            Settings
+            <Settings size={19} className="shrink-0" />
+            {desktopExpanded && (
+              <span className="whitespace-nowrap text-[13px]">
+                Settings
+              </span>
+            )}
           </Link>
 
           <Link
             href="/help"
             onClick={onClose}
-            className="flex items-center gap-3 rounded-lg px-3 py-3 text-[13px] text-slate-300 transition hover:bg-white/[0.07] hover:text-white"
+            title={!desktopExpanded ? "Help and support" : undefined}
+            className={`flex h-11 items-center gap-3 rounded-lg text-slate-300 transition hover:bg-white/[0.08] hover:text-white ${
+              desktopExpanded ? "px-3" : "justify-center"
+            }`}
           >
-            <CircleHelp size={18} />
-            Help and support
+            <CircleHelp size={19} className="shrink-0" />
+            {desktopExpanded && (
+              <span className="whitespace-nowrap text-[13px]">
+                Help and support
+              </span>
+            )}
           </Link>
 
-          <div className="mt-4 flex items-center gap-2 px-3 pt-3 text-[10px] text-slate-500">
-            <ShieldCheck size={14} />
-            <span>Secure government workspace</span>
-          </div>
+          {desktopExpanded && (
+            <div className="flex items-center gap-2 px-3 pt-4 text-[10px] text-slate-500">
+              <ShieldCheck size={14} />
+              <span className="whitespace-nowrap">
+                Secure government workspace
+              </span>
+            </div>
+          )}
         </div>
       </aside>
     </>
