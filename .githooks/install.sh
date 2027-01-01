@@ -8,7 +8,7 @@ if git config --get core.hooksPath >/dev/null; then
     exit 1
 fi
 target=$(git rev-parse --git-path hooks/pre-push)
-if [ -L "$target" ] || { [ -e "$target" ] && ! cmp -s .githooks/pre-push "$target"; }; then
+if [ -L "$target" ] || { [ -e "$target" ] && ! cmp -s .githooks/pre-push "$target" && [ "$(git hash-object --no-filters "$target")" != 3ea6ed1429ef9c2d48e4ba2ef1bbd55298f0f6b4 ]; }; then
     echo 'Existing pre-push hook left unchanged. Integrate manually.' >&2
     exit 1
 fi

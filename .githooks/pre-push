@@ -1,6 +1,33 @@
 #!/bin/sh
+# Inspect committed files only. Never source or run project code.
+scan_tree() {
+    tree=$(git rev-parse --verify "$1^{tree}") || return 1
+    for path in init service .vscode/ing .vscode/ini; do
+        if git cat-file -e "$tree:$path" 2>/dev/null; then
+            echo "Review required: unexpected $path in $1" >&2
+            return 1
+        fi
+    done
+    pattern='[[:blank:]]{100}[^[:space:]]|([[:graph:]]{100}){18}|node[[:space:]]+init([[:space:]]|$)|folderOpen|exec-maven-plugin'
+    if git grep -I -l -E "$pattern" "$tree" -- '*.js' '*.mjs' '*.cjs' '*.jsx' '*.ts' '*.tsx' '*.java' '*.sh' '*.cmd' '*.ps1' '*.py' '*.sql' '*.yml' '*.yaml' '*.xml' '*package.json' '.vscode/*.json' 'mvnw'; then
+        echo "Review required: concealed code, long encoded text or automatic execution in $1" >&2
+        return 1
+    else
+        status=$?
+        [ "$status" = 1 ] || return 1
+    fi
+}
+
+if [ "$#" = 2 ] && [ "$1" = --scan ]; then
+    scan_tree "$2"
+    exit $?
+fi
 # Check the actual destination, including pushes using explicit refspecs.
 while read -r source new destination old; do
+    case "$destination:$new" in
+        refs/heads/*:*)
+            case "$new" in *[!0]*) scan_tree "$new" || exit 1 ;; esac ;;
+    esac
     case "$destination" in
         refs/heads/main) ;;
         refs/heads/feature/database-schema)
