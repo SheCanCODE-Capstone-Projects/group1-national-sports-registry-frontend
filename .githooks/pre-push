@@ -1,0 +1,23 @@
+#!/bin/sh
+# Check the actual destination, including pushes using explicit refspecs.
+while read -r source new destination old; do
+    case "$destination" in
+        refs/heads/main) ;;
+        refs/heads/feature/database-schema)
+            [ "$(git config --local --get registry.guardScope)" = main ] && continue ;;
+        *) continue ;;
+    esac
+    case "$new" in
+        *[!0]*) ;;
+        *) echo "Blocked deletion of $destination." >&2; exit 1 ;;
+    esac
+    case "$old" in
+        *[!0]*) ;;
+        *) continue ;;
+    esac
+    if ! git --no-replace-objects merge-base --is-ancestor "$old" "$new" 2>/dev/null; then
+        echo "Blocked update to $destination. Fetch and integrate the remote history first." >&2
+        exit 1
+    fi
+done
+exit 0
